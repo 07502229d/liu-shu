@@ -13,6 +13,9 @@ ROOT = f"{HOME}/workspace/liu-shu-web"
 KEYS = f"{HOME}/workspace/liu-shu-keys"
 SERIF = "/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc"
 
+VERSION_CODE = 3
+VERSION_NAME = "1.2"
+
 APPS = [
     ("math",   "hk.liushu.math",   "六叔（數學模型版）", f"{ROOT}/site/app/liu-shu/index.html",  "#0b3d2e"),
     ("xuanxue","hk.liushu.xuanxue","六叔（玄學版）",     f"{ROOT}/site/app/xuanxue/index.html",  "#0d2c52"),
@@ -64,7 +67,7 @@ def main():
         os.makedirs(os.path.join(work, "src")); os.makedirs(os.path.join(work, "classes")); os.makedirs(os.path.join(work, "dex"))
         shutil.copy(html, os.path.join(work, "assets", "index.html"))
         manifest = open(os.path.join(ROOT, "android", "AndroidManifest.xml"), encoding="utf-8").read()
-        manifest = manifest.replace("__PACKAGE__", pkg).replace("__LABEL__", label)
+        manifest = manifest.replace("__PACKAGE__", pkg).replace("__LABEL__", label).replace("__VCODE__", str(VERSION_CODE)).replace("__VNAME__", VERSION_NAME)
         mpath = os.path.join(work, "AndroidManifest.xml"); open(mpath, "w", encoding="utf-8").write(manifest)
         jsrc = open(os.path.join(ROOT, "android", "src", "MainActivity.java"), encoding="utf-8").read().replace("__PACKAGE__", pkg)
         jpath = os.path.join(work, "src", "MainActivity.java"); open(jpath, "w", encoding="utf-8").write(jsrc)
@@ -81,7 +84,7 @@ def main():
             z.write(os.path.join(work, "dex", "classes.dex"), "classes.dex")
         aligned = os.path.join(work, "aligned.apk")
         run([f"{BT}/zipalign", "-f", "4", unsigned, aligned])
-        out = os.path.join(dist, f"liushu-{key}-v1.0.apk")
+        out = os.path.join(dist, f"liushu-{key}-v{VERSION_NAME}.apk")
         run([f"{BT}/apksigner", "sign", "--ks", ks, "--ks-pass", f"pass:{pw}", "--key-pass", f"pass:{pw}",
              "--out", out, aligned])
         v = run([f"{BT}/apksigner", "verify", "--print-certs", out])
