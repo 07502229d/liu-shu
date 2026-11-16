@@ -1,0 +1,29 @@
+name: Daily data update
+# Runs after each draw night (23:15 HKT = 15:15 UTC) and redeploys via Netlify's Git integration.
+on:
+  schedule:
+    - cron: "20 15 * * *"
+  workflow_dispatch:
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch latest draws from on.cc API
+        run: python3 scripts/fetch_data.py && python3 scripts/trim_data.py
+      - name: Rebuild site pages
+        env:
+          LIUSHU_APPS: "math"
+        run: python3 scripts/build_site.py && python3 scripts/make_assets.py
+      - name: Commit if changed
+        run: |
+          git config user.name "liu-shu-bot"
+          git config user.email "bot@localhost"
+          git add -A
+          git diff --cached --quiet || git commit -m "Daily data update"
+          git push

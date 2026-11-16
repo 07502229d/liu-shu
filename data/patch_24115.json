@@ -1,0 +1,18 @@
+{
+  "id": "24/115",
+  "drawId": 2024115,
+  "date": "2024-10-28",
+  "numbers": [
+    5,
+    6,
+    13,
+    15,
+    36,
+    49
+  ],
+  "special": 23,
+  "firstPrize": 100000000,
+  "winUnit": "",
+  "snowball": "第二輪140週年金多寶",
+  "patched_from": "app record (on.cc lacks this draw)"
+}

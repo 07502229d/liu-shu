@@ -1,0 +1,10 @@
+[build]
+  publish = "site"
+  [build.environment]
+    LIUSHU_APPS = "math"
+  command = "python3 scripts/fetch_data.py && python3 scripts/trim_data.py && python3 scripts/build_site.py && python3 scripts/make_assets.py"
+
+[[headers]]
+  for = "/data/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600"
