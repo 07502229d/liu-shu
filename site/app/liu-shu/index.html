@@ -625,54 +625,90 @@ function drawBallsPdf(g,nums,x,y,r,extraNums){var cx=x;nums.forEach(function(n){
 function makePage(){var c=document.createElement("canvas");c.width=PW;c.height=PH;var g=c.getContext("2d");g.fillStyle="#fffdf6";g.fillRect(0,0,PW,PH);g.fillStyle="#0b3d2e";g.fillRect(0,0,PW,110);g.fillStyle="#c9a227";g.fillRect(0,110,PW,6);g.fillStyle="#f7f3e4";g.font="bold 40px serif";g.fillText(LANG==="en"?"Uncle Six":"六叔",PM,72);g.font="24px sans-serif";g.fillStyle="#e8cf7a";g.fillText(L().pdfTitle,PM+130,72);g.fillStyle="#14231c";return{c:c,g:g,y:170};}
 function footPage(p,idx,total){var g=p.g;g.font="20px sans-serif";g.fillStyle="#5d6f64";g.fillText((LANG==="en"?"Statistics are for reference only; every draw is an independent random event.":"統計只供參考，每期攪珠均為獨立隨機事件，請理性投注。")+" · "+(idx+1)+" / "+total,PM,PH-50);}
 function buildPdfPages(){
- var pages=[];var latest=DRAWS[0];var f=drawFeatures(latest);var nd=NEXT_DRAW;
- function newSection(title){var p=makePage();p.g.font="bold 34px serif";p.g.fillStyle="#0b3d2e";p.g.fillText(title,PM,p.y);p.y+=30;p.g.fillStyle="#c9a227";p.g.fillRect(PM,p.y,120,4);p.y+=50;p.g.fillStyle="#14231c";pages.push(p);return p;}
- function para(p,text,size){p.g.font=(size||26)+"px sans-serif";p.y=wrapText(p.g,text,PM,p.y,PCW,(size||26)*1.6)+10;return p;}
- function line(p,text,size,bold){p.g.font=(bold?"bold ":"")+(size||26)+"px sans-serif";p.g.fillText(String(text),PM,p.y);p.y+=(size||26)*1.7;return p;}
- /* 1 下期預告 + 最新特徵 */
- var p1=newSection("一、"+L().nextdraw+" · "+nd.draw_no);
- line(p1,L().drawdate+"："+fmtDate(nd.date)+"（"+weekday(nd.date)+"） · "+L().close+" "+closeTime(nd.close_at),28,true);
- line(p1,L().est+"："+fmtMoney(nd.est_first_prize)+" · "+L().turnover+"："+fmtMoney(nd.turnover),28);
- if(nd.snowball_name)line(p1,L().snowball+"："+nd.snowball_name,28);
- p1.y+=16;line(p1,"二、"+L().latest+" · "+latest.id+"（"+fmtDate(latest.date)+"）",30,true);
- drawBallsPdf(p1.g,latest.numbers,PM,p1.y,34);p1.g.font="bold 34px sans-serif";p1.g.fillText("+",PM+7*76,p1.y+46);drawBallsPdf(p1.g,[latest.extra],PM+7*76+50,p1.y,34,[latest.extra]);p1.y+=110;
- line(p1,L().sum+" "+f.sum+" · "+L().ac+" "+f.ac+" · "+L().span+" "+f.span+" · "+L().consec+" "+f.consecutivePairs+" · "+L().tail+" "+f.sameTailGroups,27);
- line(p1,L().oddeven+" "+f.oddCount+":"+(6-f.oddCount)+" · "+L().colors+" "+f.colors.red+":"+f.colors.blue+":"+f.colors.green+" · "+L().sumz+" "+f.sumZ.toFixed(2)+"（"+L()[f.band]+"）",27);
- line(p1,L().firstprize+"："+fmtMoney(latest.firstPrize)+" · "+L().winunit+"："+(latest.winUnit||"—"),27);
- para(p1,L().nextsrc,22);
- /* 2 ACSM */
- var p2=newSection("三、"+L().engTitle);
- line(p2,L().goldpool+"："+GOLDEN.join(", "),28,true);drawBallsPdf(p2.g,GOLDEN,PM,p2.y,30,true&&null);p2.y+=90;
- line(p2,L().rawpool+"："+RAWPOOL.join(", ")+"（"+RAW_TOTAL.toFixed(1)+"） · "+L().sacrifice+"："+(RAW_TOTAL-GOLDEN_TOTAL).toFixed(1),25);
- BY_ACSM.slice(0,20).forEach(function(e,i){line(p2,(i+1)+". "+e.n+" — ACSM "+e.acsm.toFixed(1)+"（STA "+e.staScore.toFixed(0)+" · "+L().gapscore+" "+e.gapScore.toFixed(0)+" · "+L().colscore+" "+e.colorScore.toFixed(0)+"）",24);});
- para(p2,L().engNote,20);
- /* 3 預算 */
+ var latest=DRAWS[0];var f=drawFeatures(latest);var nd=NEXT_DRAW;
+ /* 連續排版（2026-11-16 改版）：各節順住接落去，唔再逐節強制換頁，一頁有位就接住下一節，
+    只有內容真係滿先換頁。BOTTOM 為頁尾安全線（頁腳印喺 PH-50）。
+    細則：(1) 節標題連同緊接內容一齊計空間（keep-with-next），唔會得個標題孤零零留喺頁尾；
+    (2) 本報告各節均為逐行列式內容（無獨立表頭行），每行落筆前先 check 空間，一行唔會俾頁界劏開一半，
+        長段落逐行跨頁接住；(3) 內容、節數、節號與原文完全不變，只改分頁。 */
+ var BOTTOM=PH-90;
+ var pages=[];var cur=null;
+ function startPage(){cur=makePage();pages.push(cur);return cur;}
+ function ensure(h){if(!cur)startPage();if(cur.y+h>BOTTOM)startPage();}
+ function section(title,keepH){
+   if(!cur)startPage();
+   var gap=cur.y>175?18:0;var need=80+(keepH||70);
+   if(cur.y+gap+need>BOTTOM){startPage();gap=0;}
+   if(gap)cur.y+=gap;
+   cur.g.font="bold 34px serif";cur.g.fillStyle="#0b3d2e";cur.g.fillText(title,PM,cur.y);cur.y+=30;cur.g.fillStyle="#c9a227";cur.g.fillRect(PM,cur.y,120,4);cur.y+=50;cur.g.fillStyle="#14231c";
+ }
+ function splitLines(text,size,bold){
+   cur.g.font=(bold?"bold ":"")+(size||26)+"px sans-serif";
+   var chars=String(text).split("");var lines=[];var buf="";
+   for(var i=0;i<chars.length;i++){var ch=chars[i];var test=buf+ch;if(cur.g.measureText(test).width>PCW&&buf){lines.push(buf);buf=ch;}else buf=test;}
+   if(buf)lines.push(buf);
+   return lines;
+ }
+ function para(text,size,bold){
+   var sz=size||26;var lh=sz*1.6;var lines=splitLines(text,sz,bold);
+   for(var i=0;i<lines.length;i++){ensure(lh);cur.g.font=(bold?"bold ":"")+sz+"px sans-serif";cur.g.fillStyle="#14231c";cur.g.fillText(lines[i],PM,cur.y);cur.y+=lh;}
+   cur.y+=10;
+ }
+ function line(text,size,bold){
+   var sz=size||26;
+   cur.g.font=(bold?"bold ":"")+sz+"px sans-serif";
+   if(cur.g.measureText(String(text)).width>PCW){para(text,sz,bold);return;}
+   var h=sz*1.7;ensure(h);cur.g.font=(bold?"bold ":"")+sz+"px sans-serif";cur.g.fillStyle="#14231c";cur.g.fillText(String(text),PM,cur.y);cur.y+=h;
+ }
+ startPage();
+ /* 一、下期預告 */
+ section("一、"+L().nextdraw+" · "+nd.draw_no,50);
+ line(L().drawdate+"："+fmtDate(nd.date)+"（"+weekday(nd.date)+"） · "+L().close+" "+closeTime(nd.close_at),28,true);
+ line(L().est+"："+fmtMoney(nd.est_first_prize)+" · "+L().turnover+"："+fmtMoney(nd.turnover),28);
+ if(nd.snowball_name)line(L().snowball+"："+nd.snowball_name,28);
+ /* 二、最新一期結果 + 衍生特徵（內容緊接第一節之後） */
+ section("二、"+L().latest+" · "+latest.id+"（"+fmtDate(latest.date)+"）",120);
+ ensure(110);
+ drawBallsPdf(cur.g,latest.numbers,PM,cur.y,34);cur.g.font="bold 34px sans-serif";cur.g.fillStyle="#14231c";cur.g.fillText("+",PM+7*76,cur.y+46);drawBallsPdf(cur.g,[latest.extra],PM+7*76+50,cur.y,34,[latest.extra]);cur.y+=110;
+ line(L().sum+" "+f.sum+" · "+L().ac+" "+f.ac+" · "+L().span+" "+f.span+" · "+L().consec+" "+f.consecutivePairs+" · "+L().tail+" "+f.sameTailGroups,27);
+ line(L().oddeven+" "+f.oddCount+":"+(6-f.oddCount)+" · "+L().colors+" "+f.colors.red+":"+f.colors.blue+":"+f.colors.green+" · "+L().sumz+" "+f.sumZ.toFixed(2)+"（"+L()[f.band]+"）",27);
+ line(L().firstprize+"："+fmtMoney(latest.firstPrize)+" · "+L().winunit+"："+(latest.winUnit||"—"),27);
+ para(L().nextsrc,22);
+ /* 三、ACSM 評分與黃金池 */
+ section("三、"+L().engTitle,150);
+ line(L().goldpool+"："+GOLDEN.join(", "),28,true);
+ ensure(90);drawBallsPdf(cur.g,GOLDEN,PM,cur.y,30);cur.y+=90;
+ line(L().rawpool+"："+RAWPOOL.join(", ")+"（"+RAW_TOTAL.toFixed(1)+"） · "+L().sacrifice+"："+(RAW_TOTAL-GOLDEN_TOTAL).toFixed(1),25);
+ BY_ACSM.slice(0,20).forEach(function(e,i){line((i+1)+". "+e.n+" — ACSM "+e.acsm.toFixed(1)+"（STA "+e.staScore.toFixed(0)+" · "+L().gapscore+" "+e.gapScore.toFixed(0)+" · "+L().colscore+" "+e.colorScore.toFixed(0)+"）",24);});
+ para(L().engNote,20);
+ /* 四、預算規劃 */
  var plan=computeBudgetPlan(STATE.budget,STATE.unit);
- var p3=newSection("四、"+L().budgetTitle+"（"+fmtHkd(STATE.budget)+" · $"+STATE.unit+"）");
- if(!plan.tickets.length)para(p3,L().toosmall,26);
- plan.tickets.forEach(function(t){line(p3,t.title+" — "+t.bets.toLocaleString("en-HK")+" "+L().bets+" × $"+t.unit+" = "+fmtHkd(t.cost),26,true);para(p3,t.detail+(t.numbers&&t.numbers.length&&t.numbers.length<=20?" · "+t.numbers.join(", "):""),22);});
- line(p3,L().total+"："+fmtHkd(plan.totalCost)+" · "+L().totalbets+"："+plan.totalBets.toLocaleString("en-HK")+" · "+L().reserve+"："+fmtHkd(plan.remainder),27,true);
- /* 4 Z + 冷熱 */
- var p4=newSection("五、"+L().zTitle+" / "+L().hotTitle);
+ section("四、"+L().budgetTitle+"（"+fmtHkd(STATE.budget)+" · $"+STATE.unit+"）",60);
+ if(!plan.tickets.length)para(L().toosmall,26);
+ plan.tickets.forEach(function(t){line(t.title+" — "+t.bets.toLocaleString("en-HK")+" "+L().bets+" × $"+t.unit+" = "+fmtHkd(t.cost),26,true);para(t.detail+(t.numbers&&t.numbers.length&&t.numbers.length<=20?" · "+t.numbers.join(", "):""),22);});
+ line(L().total+"："+fmtHkd(plan.totalCost)+" · "+L().totalbets+"："+plan.totalBets.toLocaleString("en-HK")+" · "+L().reserve+"："+fmtHkd(plan.remainder),27,true);
+ /* 五、窗口 Z-Score / 冷熱 */
+ section("五、"+L().zTitle+" / "+L().hotTitle,50);
  var zs=zScores(30);var hot=zs.slice().sort(function(a,b){return b.z-a.z;}).slice(0,5);var cold=zs.slice().sort(function(a,b){return a.z-b.z;}).slice(0,5);
- line(p4,(LANG==="en"?"Hottest five (30 draws): ":"偏熱五號（近 30 期）：")+hot.map(function(z){return z.n+" (Z "+z.z.toFixed(2)+")";}).join(", "),26);
- line(p4,(LANG==="en"?"Coldest five (30 draws): ":"偏冷五號（近 30 期）：")+cold.map(function(z){return z.n+" (Z "+z.z.toFixed(2)+")";}).join(", "),26);
- [10,50,150,300].forEach(function(w){var b=hotColdBlock(w);line(p4,L()["win"+w]+" — "+L().hot10+"："+b.hot.map(function(s){return s.n;}).join(", ")+" · "+L().cold10+"："+b.cold.map(function(s){return s.n;}).join(", "),24);});
- var ballAll=hotColdBlock("all");line(p4,L().winAll+" — "+L().hot10+"："+ballAll.hot.map(function(s){return s.n;}).join(", ")+" · "+L().cold10+"："+ballAll.cold.map(function(s){return s.n;}).join(", "),24);
- para(p4,L().zNote,20);
- /* 5 門區審計 + 自選 */
- var p5=newSection("六、"+L().auditTitle);
- var ga=gateAudit(GOLDEN);ga.gates.forEach(function(g,i){line(p5,GATE_LABELS[i]+"："+(g.join(", ")||"—")+"（"+g.length+"）",26);});
- line(p5,L().passSingle+"："+(ga.passSingle?L().pass:L().fail)+" · "+L().passCover+"："+(ga.passCover?L().pass:L().fail),26,true);
- p5.y+=10;line(p5,"七、"+L().saved+"（"+PICKS.length+"）",30,true);
- if(!PICKS.length)para(p5,L().noPicks,24);
- PICKS.slice(0,12).forEach(function(pk){var chk=pk.bet_type==="banker"?checkBanker(pk.bankers,pk.numbers,latest):checkSingle(pk.numbers,latest);line(p5,(pk.label?pk.label+" · ":"")+(pk.bet_type==="banker"?("B:"+pk.bankers.join(",")+" + L:"+pk.numbers.join(",")):pk.numbers.join(", "))+" — "+tf("matched",chk.mainHits)+(chk.tier?" · "+chk.tier:""),24);});
- /* 6 防呆清單 */
- var p6=newSection("八、"+(LANG==="en"?"Recommendations & pre-bet checklist":"建議與落注前防呆清單"));
+ line((LANG==="en"?"Hottest five (30 draws): ":"偏熱五號（近 30 期）：")+hot.map(function(z){return z.n+" (Z "+z.z.toFixed(2)+")";}).join(", "),26);
+ line((LANG==="en"?"Coldest five (30 draws): ":"偏冷五號（近 30 期）：")+cold.map(function(z){return z.n+" (Z "+z.z.toFixed(2)+")";}).join(", "),26);
+ [10,50,150,300].forEach(function(w){var b=hotColdBlock(w);line(L()["win"+w]+" — "+L().hot10+"："+b.hot.map(function(s){return s.n;}).join(", ")+" · "+L().cold10+"："+b.cold.map(function(s){return s.n;}).join(", "),24);});
+ var ballAll=hotColdBlock("all");line(L().winAll+" — "+L().hot10+"："+ballAll.hot.map(function(s){return s.n;}).join(", ")+" · "+L().cold10+"："+ballAll.cold.map(function(s){return s.n;}).join(", "),24);
+ para(L().zNote,20);
+ /* 六、門區審計 */
+ section("六、"+L().auditTitle,50);
+ var ga=gateAudit(GOLDEN);ga.gates.forEach(function(g,i){line(GATE_LABELS[i]+"："+(g.join(", ")||"—")+"（"+g.length+"）",26);});
+ line(L().passSingle+"："+(ga.passSingle?L().pass:L().fail)+" · "+L().passCover+"："+(ga.passCover?L().pass:L().fail),26,true);
+ /* 七、自選號碼 */
+ section("七、"+L().saved+"（"+PICKS.length+"）",50);
+ if(!PICKS.length)para(L().noPicks,24);
+ PICKS.slice(0,12).forEach(function(pk){var chk=pk.bet_type==="banker"?checkBanker(pk.bankers,pk.numbers,latest):checkSingle(pk.numbers,latest);line((pk.label?pk.label+" · ":"")+(pk.bet_type==="banker"?("B:"+pk.bankers.join(",")+" + L:"+pk.numbers.join(",")):pk.numbers.join(", "))+" — "+tf("matched",chk.mainHits)+(chk.tier?" · "+chk.tier:""),24);});
+ /* 八、建議與落注前防呆清單 */
+ section("八、"+(LANG==="en"?"Recommendations & pre-bet checklist":"建議與落注前防呆清單"),50);
  var checks=LANG==="en"?["Every draw is independently random; statistics never change any combination's chance of winning.","Check your numbers against the gate audit: at most 2 per gate, covering at least 4 gates.","Set a stop-loss budget and keep at least 60% in reserve; never chase losses.","Verify numbers, draw number and closing time against the HKJC official record before betting.","This report carries no disclaimer full text, chance-table appendix or branch section by design of the current edition."]:
  LANG==="hans"?["每期搅珠独立随机，统计不会改变任何组合的中奖机会。","自选号码先过门区审计：单门不超过 2 码、至少覆盖 4 门。","设定止损预算，至少保留 60% 储备，切勿追数。","落注前以马会官方纪录核对期数、号码与截止时间。","理性投注，量力而行；戒赌热线 1834 633。"]:
  ["每期攪珠獨立隨機，統計唔會改變任何組合嘅中獎機會。","自選號碼先過門區審計：單門唔好超過 2 碼、至少覆蓋 4 門。","設定止損預算，至少保留 60% 儲備，切勿追數。","落注前以馬會官方紀錄核對期數、號碼同截止時間。","理性投注，量力而行；平和基金戒賭熱線 1834 633。"];
- checks.forEach(function(c,i){para(p6,"✓ "+c,26);});
+ checks.forEach(function(c){para("✓ "+c,26);});
  pages.forEach(function(p,i){footPage(p,i,pages.length);});
  return pages;
 }
