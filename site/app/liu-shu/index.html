@@ -258,7 +258,7 @@ function setBadge(){
   else{b.textContent=L().offline;}
 }
 function loadData(){
-  var tryUrls=["/data/draws.json","data/draws.json"];
+  var tryUrls=["https://liushu.netlify.app/data/draws.json","/data/draws.json","data/draws.json"];
   function attempt(i){
     if(i>=tryUrls.length){fallback();return;}
     fetch(tryUrls[i]).then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json();})
@@ -267,7 +267,7 @@ function loadData(){
   }
   function fallback(){DRAWS=normalizeDraws(SNAPSHOT_DRAWS);DATA_LIVE=false;afterData();}
   attempt(0);
-  fetch("/data/next_draw.json").then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(j){if(j&&j.draw_no){NEXT_DRAW=j;renderTab();}}).catch(function(){});
+  fetch("https://liushu.netlify.app/data/next_draw.json").catch(function(){return fetch("/data/next_draw.json")}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(j){if(j&&j.draw_no){NEXT_DRAW=j;renderTab();}}).catch(function(){});
 }
 function afterData(){computeAll();setBadge();renderTab();}
 
