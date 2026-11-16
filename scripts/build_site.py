@@ -163,7 +163,7 @@ def main():
 <div class="card"><h2>下期攪珠預告：第 {nxt['draw_no']} 期</h2>
 <div class="kv"><div>攪珠日期：<b>{dstr(nxt['date'])}</b></div><div>截止投注：<b>晚上 9:15</b></div><div>估計頭獎基金：<b>{money(nxt['est_first_prize'])}</b></div><div>金多寶：<b>{nxt['snowball_name'] or '—'}</b></div></div></div>
 <div class="card"><h2>開啟六叔 App</h2><div class="apps">
-<div class="app math"><h3>六叔（數學模型版）</h3><p>歷史統計、冷熱號碼、走勢圖、ACSM 評分引擎、預算規劃、自選號碼對獎、幸運投注站。</p><a href="/app/liu-shu/">開啟</a></div>
+<div class="app math"><h3>六叔（數學模型版）</h3><p>歷史統計、冷熱號碼、走勢圖、ACSM 評分引擎、預算規劃、自選號碼對獎、幸運投注站。</p><p class="meta">目前版本：v1.3</p><a href="/app/liu-shu/">開啟</a></div>
 <div class="app xuan"><h3>六叔（玄學版）</h3><p>數學模型之上加入玄學推算：干支排盤、財神方位、生肖五行號碼、八字、梅花易數、奇門遁甲。</p><a href="/app/xuanxue/">開啟</a></div>
 <div class="app astro"><h3>六叔（星相版）</h3><p>再加星相層：西洋占星星盤與印度吠陀星盤、星宿、大運時間軸與星相推介池。</p><a href="/app/astro/">開啟</a></div>
 </div><p class="meta">三個版本均可免費使用，支援繁體中文、簡體中文及 English；Android 用戶可於 GitHub Releases 下載安裝檔。</p></div>
