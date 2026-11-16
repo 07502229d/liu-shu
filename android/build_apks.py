@@ -13,8 +13,8 @@ ROOT = f"{HOME}/workspace/liu-shu-web"
 KEYS = f"{HOME}/workspace/liu-shu-keys"
 SERIF = "/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc"
 
-VERSION_CODE = 3
-VERSION_NAME = "1.2"
+VERSION_CODE = 4
+VERSION_NAME = "1.3"
 
 APPS = [
     ("math",   "hk.liushu.math",   "六叔（數學模型版）", f"{ROOT}/site/app/liu-shu/index.html",  "#0b3d2e"),
@@ -60,7 +60,9 @@ def main():
     pw = open(pwfile).read().strip()
 
     dist = os.path.join(ROOT, "dist"); os.makedirs(dist, exist_ok=True)
-    for key, pkg, label, html, color in APPS:
+    only = sys.argv[1:]
+    apps = [a for a in APPS if not only or a[0] in only]
+    for key, pkg, label, html, color in apps:
         work = os.path.join(ROOT, "android", "build", key)
         shutil.rmtree(work, ignore_errors=True)
         os.makedirs(os.path.join(work, "assets")); os.makedirs(os.path.join(work, "res"))
