@@ -22,8 +22,8 @@ jobs:
         run: python3 scripts/build_site.py && python3 scripts/make_assets.py
       - name: Commit if changed
         run: |
-          git config user.name "liu-shu-bot"
-          git config user.email "bot@localhost"
+          git config user.name "07502229d"
+          git config user.email "45140004+07502229d@users.noreply.github.com"
           git add -A
           git diff --cached --quiet || git commit -m "Daily data update"
           git push
