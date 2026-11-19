@@ -13,8 +13,8 @@ ROOT = f"{HOME}/workspace/liu-shu-web"
 KEYS = f"{HOME}/workspace/liu-shu-keys"
 SERIF = "/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc"
 
-VERSION_CODE = 4
-VERSION_NAME = "1.3"
+VERSION_CODE = 5
+VERSION_NAME = "1.4"
 
 APPS = [
     ("math",   "hk.liushu.math",   "六叔（數學模型版）", f"{ROOT}/site/app/liu-shu/index.html",  "#0b3d2e"),

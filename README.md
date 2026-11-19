@@ -19,7 +19,7 @@
 |---|---|
 | 數學模型版 | 統計、冷熱、走勢、ACSM 引擎、預算規劃、自選對獎、幸運投注站 |
 
-Android 安裝檔（APK）於本 repo 的 **Releases** 頁發布（下載：https://github.com/07502229d/liu-shu/releases ，最新版 v1.3）；iPhone 用戶請以 Safari 開啟網頁版並「加到主畫面」。
+Android 安裝檔（APK）於本 repo 的 **Releases** 頁發布（下載：https://github.com/07502229d/liu-shu/releases ，最新版 v1.4）；iPhone 用戶請以 Safari 開啟網頁版並「加到主畫面」。
 
 ## 版權
 
