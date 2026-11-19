@@ -13,7 +13,18 @@ import sys
 import tempfile
 import urllib.request
 
-from PIL import Image, ImageDraw, ImageFont
+try:
+    from PIL import Image, ImageDraw, ImageFont
+except ImportError:
+    # Pillow missing (e.g. a CI runner where requirements were not installed):
+    # the committed PNGs are the release assets — keep them and exit cleanly
+    # instead of failing the whole build (same philosophy as the font fallback).
+    import os as _os, sys as _sys
+    _site = _os.path.join(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))), "site")
+    if all(_os.path.exists(_os.path.join(_site, n)) for n in ("icon-192.png", "icon-512.png", "og-image.png")):
+        print("Pillow not available; keeping committed PNG assets")
+        _sys.exit(0)
+    raise
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = os.path.join(ROOT, "site")
